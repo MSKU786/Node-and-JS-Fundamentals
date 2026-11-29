@@ -1,28 +1,41 @@
-// First Apporach using while loop
+/**
+ * Blocking vs. non-blocking delay
+ * -------------------------------------------------------------
+ * Two ways to "wait", and why one is almost always wrong:
+ *
+ *   delaySync(ms) — a busy-wait loop. It freezes the ENTIRE thread: no
+ *                   other callbacks, timers, or I/O can run until it ends.
+ *                   Shown here only to illustrate what NOT to do.
+ *
+ *   delay(ms)     — returns a promise that resolves via setTimeout. The
+ *                   thread stays free; you `await` it inside async code.
+ *
+ * Run: node Javascript/Interview_Questions/delay.js
+ */
 
+// Blocking: busy-waits and starves everything else. Avoid in real code.
 function delaySync(ms) {
-  console.log('Delaying sync for  ' + ms + 'ms');
   const start = Date.now();
   while (Date.now() - start < ms) {
-    // Busy wait - blocks the main thread
+    // spin — wastes CPU and blocks the event loop
   }
 }
 
+// Non-blocking: the idiomatic async delay.
 function delay(ms) {
-  console.log('Delaying for ' + ms + 'ms');
-  const delayPromise = new Promise((resolve, reject) => {
-    setTimeout(() => {
-      resolve();
-    }, ms);
-  });
-
-  return delayPromise;
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const run = async () => {
+// ---- Demo ----------------------------------------------------
+async function run() {
   console.log('Start');
-  await delay(5000);
-  console.log('Eng');
-};
+
+  console.log('blocking for ~200ms...');
+  delaySync(200); // freezes here
+  console.log('...done blocking');
+
+  await delay(500); // yields to the event loop for ~500ms
+  console.log('End (after non-blocking delay)');
+}
 
 run();
