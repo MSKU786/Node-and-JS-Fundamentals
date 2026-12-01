@@ -1,43 +1,57 @@
-// Write a function that accepts an array of promises and returns a new promise that resolves only when all input promises resolve, and returns an array of results. If any promise rejects, the entire function should reject.
-// Example - 01 : All Approve
+/**
+ * Implement Promise.all from scratch
+ * -------------------------------------------------------------
+ * Takes an array of promises and returns a single promise that:
+ *   - resolves with an array of results, in INPUT order, once all resolve;
+ *   - rejects immediately if any one of them rejects (fail-fast).
+ *
+ * Key detail: results must be stored at their original index (not pushed
+ * in completion order), because promises can finish out of order.
+ *
+ * Run: node Javascript/Interview_Questions/custom_promise_all.js
+ */
 
-const promises = [
-  new Promise((resolve) => setTimeout(() => resolve(1), 1000)),
-  new Promise((resolve) => setTimeout(() => resolve(2), 1000)),
-  new Promise((resolve) => setTimeout(() => resolve(3), 5000)),
-  new Promise((resolve) => setTimeout(() => resolve(4), 3000)),
-  new Promise((resolve) => setTimeout(() => resolve(5), 1000)),
-];
+function promiseAll(promises) {
+  return new Promise((resolve, reject) => {
+    const results = new Array(promises.length);
+    let completed = 0;
 
-const promises2 = [
-  new Promise((resolve) => setTimeout(() => resolve(1), 1000)),
-  new Promise((resolve) => setTimeout(() => resolve(2), 1000)),
-  new Promise((resolve) => setTimeout(() => resolve(3), 5000)),
-  new Promise((resolve, reject) => setTimeout(() => reject(4), 3000)),
-  new Promise((resolve) => setTimeout(() => resolve(5), 1000)),
-];
+    // An empty input resolves to [] right away (matches native behavior).
+    if (promises.length === 0) return resolve(results);
 
-function PromiseAll(promises) {
-  const result = new Promise((resolve, reject) => {
-    const resolved = new Array(promises.length).fill(null);
-    let count = 0;
-    for (let i = 0; i < promises.length; i++) {
-      promises[i]
+    promises.forEach((promise, index) => {
+      // Promise.resolve handles non-promise values too.
+      Promise.resolve(promise)
         .then((value) => {
-          resolved[i] = value;
-          count++;
-
-          if (count == promises.length) resolve(resolved);
+          results[index] = value; // keep input order
+          completed++;
+          if (completed === promises.length) resolve(results);
         })
-        .catch((err) => {
-          reject(err);
-        });
-    }
+        .catch(reject); // first rejection wins
+    });
   });
-  return result;
 }
 
-PromiseAll(promises).then((results) => console.log(results));
-PromiseAll(promises2)
-  .then((results) => console.log(results))
-  .catch((err) => console.log(err));
+// ---- Demo ----------------------------------------------------
+const delayed = (value, ms) =>
+  new Promise((resolve) => setTimeout(() => resolve(value), ms));
+
+// All resolve -> results in input order despite different delays.
+const allResolve = [
+  delayed(1, 300),
+  delayed(2, 100),
+  delayed(3, 500),
+  delayed(4, 200),
+];
+
+// One rejects -> the whole thing rejects with that reason.
+const oneRejects = [
+  delayed(1, 100),
+  new Promise((_, reject) => setTimeout(() => reject('boom (index 1)'), 200)),
+  delayed(3, 300),
+];
+
+promiseAll(allResolve).then((r) => console.log('resolved:', r)); // [1, 2, 3, 4]
+promiseAll(oneRejects)
+  .then((r) => console.log('resolved:', r))
+  .catch((e) => console.log('rejected:', e)); // rejected: boom (index 1)
