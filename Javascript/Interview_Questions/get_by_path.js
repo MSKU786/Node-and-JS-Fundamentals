@@ -15,7 +15,7 @@
  * like "subjects.", so it silently dropped valid keys. Paths here are
  * simply relative to the object, which removes the ambiguity.
  *
- * Run: node Javascript/Interview_Questions/custom_print.js
+ * Run: node Javascript/Interview_Questions/get_by_path.js
  */
 
 function get(root, path, defaultValue) {
